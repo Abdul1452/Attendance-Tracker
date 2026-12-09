@@ -1,0 +1,20 @@
+/* Status colours for the four attendance states (extends .status in App.css). */
+.status.late{color:#9a6a12}.status.late i{background:#e0a82e}
+.status.absent{color:#b4483a}.status.absent i{background:#d9604e}
+.status.excused{color:#4b5fc0}.status.excused i{background:#6d82ea}
+
+.att-control{position:relative;display:flex;align-items:center;gap:5px;min-width:0}
+.att-control>.status{flex:none}
+.att-control select{min-width:0;flex:1;border:1px solid var(--line);background:var(--paper);color:var(--c);border-radius:7px;padding:5px 4px;font:inherit;font-size:9px}
+.att-control select:focus-visible,.att-popover textarea:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.att-icon{border:0;background:none;color:#8b8379;padding:3px;border-radius:6px;display:grid;place-items:center;flex:none}
+.att-icon:hover{background:#f4f0e7}
+.att-popover{position:absolute;z-index:20;top:calc(100% + 6px);right:0;width:250px;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px #38282022;padding:10px;display:grid;gap:7px;font-size:9px}
+.att-popover-head{display:flex;justify-content:space-between;align-items:center}
+.att-popover label{color:var(--muted);font-weight:700}
+.att-popover textarea{border:1px solid var(--line);border-radius:7px;padding:7px;font:inherit;resize:vertical;background:#fff}
+.att-history{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:220px;overflow:auto}
+.att-history li{display:grid;gap:2px;border-left:2px solid var(--y);padding-left:7px}
+.att-history small{color:var(--muted)}
+.att-history em{color:#5d5147}
+.att-error{position:absolute;top:calc(100% + 2px);right:0;margin:0;background:#fdecea;color:#a33b2d;border-radius:6px;padding:5px 7px;font-size:8px;z-index:19;width:max-content;max-width:240px}

@@ -58,7 +58,7 @@ The team's README promises a project that runs with only Node.js and npm. The ea
 ### Trade-offs we accept
 
 - **Single writer.** SQLite allows one writer at a time, and the file lives on one machine. The API should run as **one instance** with the database on a persistent volume. Horizontal scaling needs a move to PostgreSQL.
-- **Native module.** `better-sqlite3` ships prebuilt binaries for common platforms. Unusual platforms need a C++ toolchain during `npm install`.
+- **Native module.** `better-sqlite3` downloads a prebuilt binary during `npm install`/`npm ci` for Windows, macOS and Linux on supported Node versions. Only unusual platforms need a C++ toolchain. We pin v12: v13 bundles its binaries, but npm ignores its `gypfile: false` when it installs from a lockfile and tries to compile from source.
 - **Migration to PostgreSQL is a contained job.** SQL lives only in `src/repositories/` and `src/db/migrations/`. Services and routes would not change, apart from making repository calls async.
 
 ## Data model

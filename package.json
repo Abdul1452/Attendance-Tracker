@@ -1,0 +1,14 @@
+{
+  "name": "attendance-tracker",
+  "private": true,
+  "description": "Rollcall attendance tracker: React client (client/) and Express + SQLite API (server/).",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "npm --prefix server install && npm --prefix client install && npm --prefix server run db:seed",
+    "dev": "node scripts/dev.mjs",
+    "test": "npm --prefix server test",
+    "test:e2e": "npm --prefix client run test:e2e"
+  }
+}

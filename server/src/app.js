@@ -5,9 +5,9 @@ import { errorHandler, notFoundHandler } from './middleware/errors.js'
 /**
  * Builds the Express application. Dependencies are injected so tests can run
  * the real app against an isolated database file.
- * @param {{ config: ReturnType<typeof import('./config.js').loadConfig> }} deps
+ * @param {{ db: import('better-sqlite3').Database, config: ReturnType<typeof import('./config.js').loadConfig> }} deps
  */
-export function createApp({ config }) {
+export function createApp({ db, config }) {
   const app = express()
   app.disable('x-powered-by')
   app.set('trust proxy', 'loopback')
@@ -18,7 +18,10 @@ export function createApp({ config }) {
   app.use(express.json({ limit: '20kb' }))
 
   const api = express.Router()
-  api.get('/health', (_request, response) => { response.json({ status: 'ok' }) })
+  api.get('/health', (_request, response) => {
+    db.prepare('SELECT 1').get()
+    response.json({ status: 'ok', database: 'ok' })
+  })
   api.use(notFoundHandler)
 
   app.use('/api', api)

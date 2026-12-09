@@ -74,6 +74,16 @@ export function createApiRouter({ services }) {
     const { sessionId } = parse(schemas.sessionParams, request.params)
     response.json(services.attendance.sessionRoster(request.user, sessionId))
   })
+  router.put('/sessions/:sessionId/attendance/:studentId', teacher, (request, response) => {
+    const { sessionId, studentId } = parse(schemas.attendanceParams, request.params)
+    const body = parse(schemas.setStatusBody, request.body)
+    const result = services.attendance.setStatus(request.user, sessionId, studentId, body)
+    response.status(result.created ? 201 : 200).json(result.entry)
+  })
+  router.post('/sessions/:sessionId/attendance/mark-absent', teacher, (request, response) => {
+    const { sessionId } = parse(schemas.sessionParams, request.params)
+    response.json(services.attendance.markUnrecordedAbsent(request.user, sessionId))
+  })
   router.post('/attendance/check-in', student, (request, response) => {
     const body = parse(schemas.checkInBody, request.body)
     const result = services.attendance.checkIn(request.user, body)

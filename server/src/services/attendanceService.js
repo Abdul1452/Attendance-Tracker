@@ -1,5 +1,5 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto'
-import { badRequest } from '../lib/errors.js'
+import { badRequest, conflict } from '../lib/errors.js'
 import { initials, toEntry } from '../lib/format.js'
 
 export const ATTENDANCE_STATUSES = Object.freeze(['Present', 'Absent', 'Late', 'Excused'])
@@ -43,6 +43,48 @@ export function createAttendanceService({ db, repos, access, config, clock }) {
         repos.attendance.insert(record)
         const message = record.status === 'Late' ? "You're checked in, but marked late. Have a great class!" : "You're checked in. Have a great class!"
         return { created: true, message, entry: toEntry(repos.attendance.find(session.id, student.id)) }
+      })()
+    },
+
+    /**
+     * Teacher sets a student's status for a session (Present, Absent, Late or
+     * Excused). Creates the record if the student has none yet, otherwise
+     * updates it. Works for open and closed sessions so mistakes can be fixed.
+     * Pass `expectedUpdatedAt` (from the entry the teacher was looking at) to
+     * reject the change if someone else edited the record in the meantime.
+     */
+    setStatus(teacher, sessionId, studentId, { status, expectedUpdatedAt }) {
+      const session = access.teacherSession(teacher, sessionId)
+      if (!repos.courses.isEnrolled(session.courseId, studentId)) throw badRequest('That student is not enrolled in this course.')
+      const now = clock().toISOString()
+
+      return db.transaction(() => {
+        const existing = repos.attendance.find(session.id, studentId)
+        if (!existing) {
+          repos.attendance.insert({ id: randomUUID(), sessionId: session.id, studentId, status, source: 'Manual', recordedAt: now, updatedBy: teacher.id })
+          return { created: true, entry: toEntry(repos.attendance.find(session.id, studentId)) }
+        }
+        if (expectedUpdatedAt && expectedUpdatedAt !== existing.updatedAt) {
+          throw conflict('This attendance record was changed by someone else. Refresh and try again.', { current: toEntry(existing) })
+        }
+        if (existing.status === status) throw conflict(`The student is already marked ${status}.`, { current: toEntry(existing) })
+        const changed = repos.attendance.updateStatus({ id: existing.id, status, updatedAt: now, updatedBy: teacher.id, expectedUpdatedAt: existing.updatedAt })
+        if (!changed) throw conflict('This attendance record was changed by someone else. Refresh and try again.')
+        return { created: false, entry: toEntry(repos.attendance.find(session.id, studentId)) }
+      })()
+    },
+
+    /** Marks every enrolled student without a record as Absent (typically after closing a session). */
+    markUnrecordedAbsent(teacher, sessionId) {
+      const session = access.teacherSession(teacher, sessionId)
+      const now = clock().toISOString()
+      return db.transaction(() => {
+        const recorded = new Set(repos.attendance.listForSession(session.id).map(record => record.studentId))
+        const missing = repos.courses.roster(session.courseId).filter(student => !recorded.has(student.id))
+        for (const student of missing) {
+          repos.attendance.insert({ id: randomUUID(), sessionId: session.id, studentId: student.id, status: 'Absent', source: 'Manual', recordedAt: now, updatedBy: teacher.id })
+        }
+        return { marked: missing.length }
       })()
     },
 

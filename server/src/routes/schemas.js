@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ATTENDANCE_STATUSES } from '../services/attendanceService.js'
 
 export const id = z.string().trim().min(1, 'is required').max(100, 'is too long')
 
@@ -21,3 +22,9 @@ export const sessionParams = z.object({ sessionId: id })
 export const courseParams = z.object({ courseId: id })
 export const courseQuery = z.object({ courseId: id.optional() })
 export const listQuery = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) })
+
+export const attendanceParams = z.object({ sessionId: id, studentId: id })
+export const setStatusBody = z.object({
+  status: z.enum(ATTENDANCE_STATUSES, { error: `must be one of ${ATTENDANCE_STATUSES.join(', ')}` }),
+  expectedUpdatedAt: z.string().datetime({ message: 'must be an ISO timestamp' }).optional(),
+})

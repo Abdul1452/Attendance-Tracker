@@ -107,6 +107,8 @@ function attendanceRepository(db) {
   const forSession = db.prepare(`SELECT ${recordColumns} ${recordFrom} WHERE a.session_id = ? ORDER BY a.recorded_at, u.name`)
   const insert = db.prepare(`INSERT INTO attendance_records (id, session_id, student_id, status, source, recorded_at, updated_at, updated_by)
     VALUES (@id, @sessionId, @studentId, @status, @source, @recordedAt, @recordedAt, @updatedBy)`)
+  const updateStatus = db.prepare(`UPDATE attendance_records SET status = @status, source = 'Manual', updated_at = max(@updatedAt, recorded_at), updated_by = @updatedBy
+    WHERE id = @id AND updated_at = @expectedUpdatedAt`)
   const forStudent = db.prepare(`SELECT a.id, s.id AS sessionId, c.id AS courseId, c.name AS course, c.code AS courseCode, s.room,
       s.starts_at AS startsAt, a.status, a.source, a.recorded_at AS recordedAt, a.updated_at AS updatedAt
     FROM attendance_records a JOIN class_sessions s ON s.id = a.session_id JOIN courses c ON c.id = s.course_id
@@ -121,6 +123,8 @@ function attendanceRepository(db) {
     find: (sessionId, studentId) => find.get(sessionId, studentId),
     listForSession: sessionId => forSession.all(sessionId),
     insert: record => insert.run(record),
+    /** Optimistic update: returns 0 if the record changed since `expectedUpdatedAt` was read. */
+    updateStatus: change => updateStatus.run(change).changes,
     listForStudent: studentId => forStudent.all(studentId),
     courseTotals: courseId => courseTotals.get({ courseId }),
   }

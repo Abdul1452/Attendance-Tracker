@@ -11,6 +11,7 @@ export function createRepositories(db) {
     courses: coursesRepository(db),
     sessions: sessionsRepository(db),
     attendance: attendanceRepository(db),
+    audit: auditRepository(db),
   }
 }
 
@@ -99,15 +100,18 @@ function sessionsRepository(db) {
 }
 
 const recordColumns = `a.id, a.session_id AS sessionId, a.student_id AS studentId, u.name AS studentName, a.status, a.source,
-  a.recorded_at AS recordedAt, a.updated_at AS updatedAt, a.updated_by AS updatedBy, ub.name AS updatedByName`
+  a.recorded_at AS recordedAt, a.updated_at AS updatedAt, a.updated_by AS updatedBy, ub.name AS updatedByName,
+  a.change_reason AS changeReason`
 const recordFrom = 'FROM attendance_records a JOIN users u ON u.id = a.student_id JOIN users ub ON ub.id = a.updated_by'
 
 function attendanceRepository(db) {
   const find = db.prepare(`SELECT ${recordColumns} ${recordFrom} WHERE a.session_id = ? AND a.student_id = ?`)
   const forSession = db.prepare(`SELECT ${recordColumns} ${recordFrom} WHERE a.session_id = ? ORDER BY a.recorded_at, u.name`)
-  const insert = db.prepare(`INSERT INTO attendance_records (id, session_id, student_id, status, source, recorded_at, updated_at, updated_by)
-    VALUES (@id, @sessionId, @studentId, @status, @source, @recordedAt, @recordedAt, @updatedBy)`)
-  const updateStatus = db.prepare(`UPDATE attendance_records SET status = @status, source = 'Manual', updated_at = max(@updatedAt, recorded_at), updated_by = @updatedBy
+  const insert = db.prepare(`INSERT INTO attendance_records (id, session_id, student_id, status, source, recorded_at, updated_at, updated_by, change_reason)
+    VALUES (@id, @sessionId, @studentId, @status, @source, @recordedAt, @recordedAt, @updatedBy, @changeReason)`)
+  // The audit row for a status change is written by a database trigger (migration 002).
+  const updateStatus = db.prepare(`UPDATE attendance_records
+    SET status = @status, source = 'Manual', updated_at = @updatedAt, updated_by = @updatedBy, change_reason = @reason
     WHERE id = @id AND updated_at = @expectedUpdatedAt`)
   const forStudent = db.prepare(`SELECT a.id, s.id AS sessionId, c.id AS courseId, c.name AS course, c.code AS courseCode, s.room,
       s.starts_at AS startsAt, a.status, a.source, a.recorded_at AS recordedAt, a.updated_at AS updatedAt
@@ -122,10 +126,28 @@ function attendanceRepository(db) {
   return {
     find: (sessionId, studentId) => find.get(sessionId, studentId),
     listForSession: sessionId => forSession.all(sessionId),
-    insert: record => insert.run(record),
+    insert: record => insert.run({ changeReason: null, ...record }),
     /** Optimistic update: returns 0 if the record changed since `expectedUpdatedAt` was read. */
     updateStatus: change => updateStatus.run(change).changes,
     listForStudent: studentId => forStudent.all(studentId),
     courseTotals: courseId => courseTotals.get({ courseId }),
+  }
+}
+
+const auditColumns = `l.id, l.record_id AS recordId, l.session_id AS sessionId, l.student_id AS studentId, st.name AS studentName,
+  l.action, l.old_status AS oldStatus, l.new_status AS newStatus, l.reason, l.source,
+  l.changed_by AS changedBy, cb.name AS changedByName, cb.role AS changedByRole, l.changed_at AS changedAt`
+const auditFrom = 'FROM attendance_audit l JOIN users st ON st.id = l.student_id JOIN users cb ON cb.id = l.changed_by'
+
+function auditRepository(db) {
+  const forRecord = db.prepare(`SELECT ${auditColumns} ${auditFrom} WHERE l.session_id = ? AND l.student_id = ? ORDER BY l.id`)
+  const forSession = db.prepare(`SELECT ${auditColumns} ${auditFrom} WHERE l.session_id = ? ORDER BY l.id DESC LIMIT ?`)
+  const forCourse = db.prepare(`SELECT ${auditColumns}, s.starts_at AS sessionStartsAt ${auditFrom}
+    JOIN class_sessions s ON s.id = l.session_id WHERE s.course_id = ? AND (@action IS NULL OR l.action = @action)
+    ORDER BY l.id DESC LIMIT @limit`)
+  return {
+    listForRecord: (sessionId, studentId) => forRecord.all(sessionId, studentId),
+    listForSession: (sessionId, limit) => forSession.all(sessionId, limit),
+    listForCourse: (courseId, { action = null, limit }) => forCourse.all(courseId, { action, limit }),
   }
 }

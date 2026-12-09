@@ -82,7 +82,23 @@ export function createApiRouter({ services }) {
   })
   router.post('/sessions/:sessionId/attendance/mark-absent', teacher, (request, response) => {
     const { sessionId } = parse(schemas.sessionParams, request.params)
-    response.json(services.attendance.markUnrecordedAbsent(request.user, sessionId))
+    const body = parse(schemas.markAbsentBody, request.body)
+    response.json(services.attendance.markUnrecordedAbsent(request.user, sessionId, body))
+  })
+
+  // Audit trail (read-only)
+  router.get('/sessions/:sessionId/attendance/:studentId/history', teacher, (request, response) => {
+    const { sessionId, studentId } = parse(schemas.attendanceParams, request.params)
+    response.json(services.attendance.recordHistory(request.user, sessionId, studentId))
+  })
+  router.get('/sessions/:sessionId/audit', teacher, (request, response) => {
+    const { sessionId } = parse(schemas.sessionParams, request.params)
+    const { limit } = parse(schemas.auditQuery, request.query)
+    response.json(services.attendance.sessionAudit(request.user, sessionId, limit))
+  })
+  router.get('/courses/:courseId/audit', teacher, (request, response) => {
+    const { courseId } = parse(schemas.courseParams, request.params)
+    response.json(services.attendance.courseAudit(request.user, courseId, parse(schemas.auditQuery, request.query)))
   })
   router.post('/attendance/check-in', student, (request, response) => {
     const body = parse(schemas.checkInBody, request.body)

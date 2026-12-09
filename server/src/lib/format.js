@@ -21,6 +21,24 @@ export const toEntry = record => ({
   recordedAt: record.recordedAt,
   updatedAt: record.updatedAt,
   updatedBy: record.updatedByName ?? record.updatedBy,
+  lastChangeReason: record.changeReason ?? null,
+})
+
+/** Audit trail entry shape. */
+export const toAuditEntry = row => ({
+  id: row.id,
+  recordId: row.recordId,
+  sessionId: row.sessionId,
+  ...(row.sessionStartsAt ? { sessionStartsAt: row.sessionStartsAt } : {}),
+  studentId: row.studentId,
+  studentName: row.studentName,
+  action: row.action,
+  oldStatus: row.oldStatus,
+  newStatus: row.newStatus,
+  reason: row.reason,
+  source: row.source,
+  changedBy: { id: row.changedBy, name: row.changedByName, role: row.changedByRole },
+  changedAt: row.changedAt,
 })
 
 /**

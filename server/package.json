@@ -1,0 +1,25 @@
+{
+  "name": "attendance-tracker-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rollcall attendance tracker REST API with SQLite persistence, migrations, seed data and an attendance audit trail.",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:migrate": "node src/db/cli.js migrate",
+    "db:status": "node src/db/cli.js status",
+    "db:seed": "node src/db/cli.js seed",
+    "db:reset": "node src/db/cli.js reset",
+    "test": "node --test --test-concurrency=1 test/"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  }
+}

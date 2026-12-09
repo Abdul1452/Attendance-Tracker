@@ -33,5 +33,9 @@ export function loadConfig(env = process.env) {
     /** Check-ins later than this many minutes after the session start are recorded as Late. 0 disables. */
     lateAfterMinutes: toInt(env.LATE_AFTER_MINUTES, 15, 'LATE_AFTER_MINUTES'),
     seedPassword: env.SEED_PASSWORD ?? 'Demo123!',
+    /** One-click demo sign-in without a password (POST /api/auth/demo-login). Off by default in production. */
+    demoLogin: (env.DEMO_LOGIN ?? (nodeEnv === 'production' ? 'false' : 'true')) !== 'false',
+    /** Insert the demo seed data on start-up when the database has no users yet. Off by default in production. */
+    seedOnStart: (env.SEED_ON_START ?? (nodeEnv === 'production' ? 'false' : 'true')) !== 'false',
   })
 }

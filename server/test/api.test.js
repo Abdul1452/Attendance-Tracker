@@ -45,6 +45,16 @@ describe('auth', () => {
     assert.equal(body.user.passwordHash, undefined)
   })
 
+  test('demo sign-in needs no password and returns the demo teacher or student', async () => {
+    const asTeacher = await t.call('POST', '/api/auth/demo-login', { body: { role: 'Teacher' } })
+    assert.equal(asTeacher.status, 200)
+    assert.equal(asTeacher.body.user.id, 'teacher-001')
+    assert.equal((await t.call('GET', '/api/dashboard', { token: asTeacher.body.accessToken })).status, 200)
+    const asStudent = await t.call('POST', '/api/auth/demo-login', { body: { role: 'Student' } })
+    assert.equal(asStudent.body.user.id, 's-001')
+    assert.equal((await t.call('POST', '/api/auth/demo-login', { body: { role: 'Admin' } })).status, 400)
+  })
+
   test('wrong password and unknown email get the same response', async () => {
     const wrong = await t.call('POST', '/api/auth/login', { body: { email: TEACHER, password: 'nope' } })
     const unknown = await t.call('POST', '/api/auth/login', { body: { email: 'ghost@attendance.local', password: 'nope' } })
@@ -257,4 +267,11 @@ describe('manual attendance and corrections', () => {
     assert.ok(mine.length >= 6)
     assert.ok(mine.every(row => row.course && row.status && row.startsAt))
   })
+})
+
+test('demo sign-in can be switched off', async () => {
+  const locked = await startTestServer({ env: { DEMO_LOGIN: 'false' } })
+  try {
+    assert.equal((await locked.call('POST', '/api/auth/demo-login', { body: { role: 'Teacher' } })).status, 404)
+  } finally { await locked.close() }
 })

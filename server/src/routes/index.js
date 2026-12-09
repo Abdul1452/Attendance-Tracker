@@ -18,6 +18,10 @@ export function createApiRouter({ services }) {
     const { email, password } = parse(schemas.loginBody, request.body)
     response.json(await services.auth.login(email, password))
   })
+  router.post('/auth/demo-login', (request, response) => {
+    const { role } = parse(schemas.demoLoginBody, request.body)
+    response.json(services.auth.demoLogin(role))
+  })
   router.post('/auth/logout', (request, response) => {
     services.auth.logout(bearerToken(request))
     response.status(204).end()

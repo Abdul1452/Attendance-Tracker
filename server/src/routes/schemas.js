@@ -8,6 +8,10 @@ export const loginBody = z.object({
   password: z.string().min(1, 'is required').max(200),
 })
 
+export const demoLoginBody = z.object({
+  role: z.enum(['Teacher', 'Student'], { error: 'must be Teacher or Student' }),
+})
+
 export const startSessionBody = z.object({
   courseId: id.optional(),
   room: z.string().trim().max(100).optional(),

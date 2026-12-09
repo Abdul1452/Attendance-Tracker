@@ -15,7 +15,7 @@ Open the local address printed by Vite (normally `http://localhost:5173`). Vite 
 
 Prefer two terminals? Run `npm run dev` inside `server/` and `npm run dev` inside `client/`.
 
-Use the sign-in page's teacher or student demo buttons. The sample password is `Demo123!`. For the full flow, sign in as the teacher in one browser, start attendance, then sign in as Alex in a second browser or private window. Scan the QR code or enter the six-digit code shown beneath it. The teacher's roster refreshes automatically.
+Click **Continue as a teacher** or **Continue as a student** on the sign-in page. No password is needed: you go straight in as the demo teacher (Dr. Amara Okafor) or the demo student (Alex Morgan). If the database is empty, the API fills it with the demo data on start-up. For the full flow, sign in as the teacher in one browser, start attendance, then sign in as Alex in a second browser or private window. Scan the QR code or enter the six-digit code shown beneath it. The teacher's roster refreshes automatically.
 
 On the teacher's **Attendance** page, each student has a status selector (Present, Absent, Late, Excused) for the open session, or for the most recent one if none is open. A first mark saves straight away. Changing an existing status asks for a correction reason. The clock icon shows that record's audit history.
 
@@ -48,7 +48,9 @@ The API reads environment variables. Every variable has a development default, s
 | `TOKEN_TTL_MINUTES` | `480` | Sign-in token lifetime. |
 | `CHECK_IN_CODE_TTL_SECONDS` | `60` | How long a six-digit check-in code stays valid. |
 | `LATE_AFTER_MINUTES` | `15` | Check-ins later than this after the session start are recorded as `Late` (`0` disables). |
-| `SEED_PASSWORD` | `Demo123!` | Password given to seeded demo accounts. |
+| `SEED_PASSWORD` | `Demo123!` | Password given to seeded demo accounts (used only by `POST /auth/login`). |
+| `DEMO_LOGIN` | `true` (`false` in production) | One-click passwordless sign-in for the demo teacher and student. |
+| `SEED_ON_START` | `true` (`false` in production) | Insert the demo seed data on start-up when the database has no users. |
 | `API_URL` *(client)* | `http://127.0.0.1:3000` | Where the Vite dev proxy forwards `/api`. |
 
 ### Migrations and seed data
@@ -148,6 +150,7 @@ Teachers can only reach courses they teach. Students can only reach courses they
 
 | Method & path | Role | Description |
 | --- | --- | --- |
+| `POST /auth/demo-login` | — | Body `{ role: "Teacher" \| "Student" }` → `{ accessToken, expiresAt, user }` for the demo account, with no password. Used by the sign-in buttons. Returns `404` when `DEMO_LOGIN=false`. |
 | `POST /auth/login` | — | Body `{ email, password }` → `{ accessToken, expiresAt, user }` |
 | `POST /auth/logout` | any | Revokes the current token → `204` |
 | `GET /auth/me` | any | `{ user }` |

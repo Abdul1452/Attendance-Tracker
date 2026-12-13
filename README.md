@@ -14,6 +14,8 @@ npm run dev
 
 Open the local address printed by Vite (normally `http://localhost:5173`). This starts the web and mobile-responsive PWA and its local demo API together. You do not need a .NET SDK, database, Docker, or separate API terminal to try the app.
 
+To run the containerized demo instead, use `docker compose up --build` from the repository root and open `http://localhost:4173`. See [DEPLOYMENT.md](DEPLOYMENT.md) for the Compose setup, port configuration, and current demo limits.
+
 Use the sign-in page's teacher or student demo buttons. The sample password is `Demo123!`. For the full flow, sign in as the teacher in one browser, start attendance, then sign in as Alex in a second browser or private window. Scan the QR code or enter the six-digit code shown beneath it. The teacher's roster refreshes automatically.
 
 Camera check-in uses the browser's `BarcodeDetector` where available. It needs camera permission and a secure browser context; localhost qualifies during development. The six-digit code is the fallback.

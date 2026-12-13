@@ -1,0 +1,20 @@
+services:
+  attendance:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    ports:
+      - "${ATTENDANCE_PORT:-4173}:4173"
+    environment:
+      PORT: "4173"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4173/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped

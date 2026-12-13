@@ -38,9 +38,7 @@ function demoApi(): Plugin {
   const makeCode = () => randomInt(100000, 1000000).toString()
   const withCode = (session: DemoSession) => ({ id: session.id, course: session.course, room: session.room, code: session.code, startsAt: session.startsAt, isOpen: session.isOpen, codeExpiresAt: session.codeExpiresAt })
 
-  return {
-    name: 'attendance-demo-api',
-    configureServer(server) {
+  const installApi = (server: Parameters<NonNullable<Plugin['configureServer']>>[0]) => {
       server.middlewares.use(async (request, response, next) => {
         const url = new URL(request.url ?? '/', 'http://localhost')
         const path = url.pathname
@@ -123,6 +121,13 @@ function demoApi(): Plugin {
           send(response, 400, { message: error instanceof Error ? error.message : 'Request could not be processed.' })
         }
       })
+  }
+
+  return {
+    name: 'attendance-demo-api',
+    configureServer: installApi,
+    configurePreviewServer(server) {
+      installApi(server)
     },
   }
 }

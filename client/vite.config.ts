@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, type Plugin, type ViteDevServer } from 'vite'
 
 type DemoUser = { id: string; name: string; role: 'Teacher' | 'Student'; email: string }
 type Entry = { studentId: string; studentName: string; initials: string; status: string; recordedAt: string }
@@ -38,7 +38,7 @@ function demoApi(): Plugin {
   const makeCode = () => randomInt(100000, 1000000).toString()
   const withCode = (session: DemoSession) => ({ id: session.id, course: session.course, room: session.room, code: session.code, startsAt: session.startsAt, isOpen: session.isOpen, codeExpiresAt: session.codeExpiresAt })
 
-  const installApi = (server: Parameters<NonNullable<Plugin['configureServer']>>[0]) => {
+  const installApi = (server: Pick<ViteDevServer, 'middlewares'>) => {
       server.middlewares.use(async (request, response, next) => {
         const url = new URL(request.url ?? '/', 'http://localhost')
         const path = url.pathname
